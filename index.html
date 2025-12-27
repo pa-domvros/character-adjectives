@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stranger Things: The Gatekeeper</title>
+    <style>
+        /* --- FONTS --- */
+        @font-face {
+            font-family: 'ITC Benguiat';
+            src: url('Benguiat.ttf') format('truetype');
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Roboto Mono', monospace;
+            user-select: none;
+            background-color: #000;
+        }
+
+        /* --- MAIN CONTAINER & BACKGROUND --- */
+        #game-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            
+            /* Background Image Settings */
+            background-image: url('background.png');
+            background-size: cover;       
+            background-position: center center; 
+            background-repeat: no-repeat;
+        }
+
+        /* --- THE ZONES (Transparent) --- */
+        .zone {
+            width: 100%;
+            height: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 20px;
+            box-sizing: border-box;
+            position: relative;
+            z-index: 1;
+        }
+
+        #top-zone {
+            background: rgba(135, 206, 235, 0.1); 
+            color: #003366;
+        }
+
+        #bottom-zone {
+            background: rgba(0, 0, 0, 0.3); 
+            color: #ff4444;
+        }
+
+        .zone-label {
+            font-family: 'ITC Benguiat', serif;
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-shadow: 2px 2px 0px #fff, 0px 0px 10px rgba(0,0,0,0.8);
+            pointer-events: none;
+            text-align: center;
+        }
+
+        #bottom-zone .zone-label {
+            text-shadow: 2px 2px 0px #000, 0px 0px 15px #ff0000;
+            margin-top: 50px;
+        }
+
+        /* --- THE ANIMATED GATE (CENTER LINE) --- */
+        #the-gate {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 10px; 
+            z-index: 5;
+            pointer-events: none;
+            transform: translateY(-50%);
+            
+            background: rgba(255, 69, 0, 0.8);
+            box-shadow: 0 0 20px 5px rgba(255, 0, 0, 0.6);
+            
+            animation: gate-pulse 3s infinite ease-in-out;
+        }
+
+        @keyframes gate-pulse {
+            0% {
+                height: 4px;
+                opacity: 0.6;
+                box-shadow: 0 0 10px 2px rgba(255, 0, 0, 0.4);
+                background: rgba(100, 0, 0, 0.8);
+            }
+            50% {
+                height: 25px; 
+                opacity: 1;
+                box-shadow: 0 0 40px 15px rgba(255, 50, 0, 0.9); 
+                background: rgba(255, 69, 0, 0.9);
+            }
+            100% {
+                height: 4px;
+                opacity: 0.6;
+                box-shadow: 0 0 10px 2px rgba(255, 0, 0, 0.4);
+                background: rgba(100, 0, 0, 0.8);
+            }
+        }
+
+        /* --- THE DRAGGABLE WORDS --- */
+        .word-card {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95); 
+            color: black;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: grab;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            transform: translate(-50%, -50%); 
+            z-index: 100;
+            transition: background-color 0.2s;
+            touch-action: none; 
+            white-space: nowrap;
+            border: 2px solid #333;
+        }
+
+        .word-card:active {
+            cursor: grabbing;
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .correct {
+            background-color: #4CAF50 !important;
+            color: white !important;
+            transition: 0.5s;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(1.5);
+        }
+
+        .wrong {
+            background-color: #ff0000 !important;
+            color: white !important;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(-50%, -50%) x(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-50%, -50%) translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-50%, -50%) translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(-50%, -50%) translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(-50%, -50%) translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-50%, -50%) translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-50%, -50%) translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(-50%, -50%) translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-50%, -50%) translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(-50%, -50%) translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) translate(1px, -2px) rotate(-1deg); }
+        }
+
+        /* --- UI ELEMENTS (START & END SCREENS) --- */
+        #start-screen, #end-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+        }
+
+        #end-screen {
+            display: none; 
+        }
+
+        .title-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        #logo-img {
+            height: 4rem;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .main-title {
+            font-family: 'ITC Benguiat'; 
+            font-size: 4rem; 
+            color: #ff0000; 
+            text-shadow: 0 0 10px red; 
+            margin: 0;
+            line-height: 1;
+        }
+
+        button {
+            padding: 20px 40px;
+            font-size: 2rem;
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'ITC Benguiat', serif;
+            text-transform: uppercase;
+            box-shadow: 0 0 20px rgba(255,0,0,0.5);
+            margin-top: 30px;
+        }
+
+        button:hover {
+            background-color: #cc0000;
+        }
+
+        /* --- HUD (Score & Timer) --- */
+        #score-board {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            z-index: 200;
+            border: 1px solid #555;
+        }
+
+        #timer-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            color: #ff0000; 
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            z-index: 200;
+            border: 1px solid #ff0000;
+            box-shadow: 0 0 10px rgba(255,0,0,0.5);
+        }
+
+        /* --- FOOTER --- */
+        footer {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            text-align: center;
+            padding: 10px;
+            background: rgba(0,0,0,0.8);
+            color: #dcdcdc;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.9rem;
+            z-index: 300;
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="running_up_that_hill.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="sfx-fail">
+        <source src="demo.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="start-screen">
+        <div class="title-container">
+            <img id="logo-img" src="logo.png" alt="Stranger Things Logo">
+            <h1 class="main-title">THE GATEKEEPER</h1>
+        </div>
+        <p>Drag POSITIVE traits up to Save Hawkins.</p>
+        <p>Drag NEGATIVE traits down to banish Vecna.</p>
+        <p style="color: #ff4444; font-weight: bold; margin-top: 20px;">TIME LIMIT: 90 SECONDS</p>
+        
+        <button onclick="startGame()">Open The Gate</button>
+    </div>
+
+    <div id="end-screen">
+        <h1 class="main-title">TIME'S UP!</h1>
+        <p style="font-size: 2rem; margin: 20px;">Final Gate Strength: <span id="final-score" style="color: gold;">0</span></p>
+        <button onclick="location.reload()">Play Again</button>
+    </div>
+
+    <div id="game-container">
+        <div id="timer-display">01:30</div>
+        <div id="score-board">Gate Strength: <span id="score">0</span></div>
+
+        <div id="top-zone" class="zone">
+            <div class="zone-label">POSITIVE TRAITS (Save Hawkins)</div>
+        </div>
+
+        <div id="the-gate"></div>
+
+        <div id="bottom-zone" class="zone">
+            <div class="zone-label">NEGATIVE TRAITS (Vecna's Curse)</div>
+        </div>
+
+        <footer>
+            ✨✍️ Created by Panagiotis Domvros, English and Drama Teacher, All Rights Reserved ✍️✨
+        </footer>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const positiveWords = [
+            'Brave', 'Loyal', 'Resourceful', 'Determined', 'Compassionate', 'Resilient', 
+            'Trustworthy', 'Protective', 'Selfless', 'Optimistic', 'Honest', 'Generous', 
+            'Kind', 'Friendly', 'Thoughtful', 'Creative', 'Patient', 'Responsible', 
+            'Forgiving', 'Empathetic', 'Courageous', 'Humble', 'Wise', 'Sincere', 
+            'Gentle', 'Enthusiastic', 'Reliable', 'Ambitious', 'Supportive', 'Diligent',
+            'Adaptable', 'Affectionate', 'Authentic', 'Calm', 'Charismatic', 'Considerate',
+            'Cooperative', 'Decisive', 'Disciplined', 'Energetic', 'Faithful', 'Fearless',
+            'Grateful', 'Heroic', 'Independent', 'Insightful', 'Observant', 'Passionate',
+            'Practical', 'Rational'
+        ];
+        
+        const negativeWords = [
+            'Selfish', 'Cowardly', 'Manipulative', 'Arrogant', 'Hostile', 'Deceitful', 
+            'Insecure', 'Vengeful', 'Cruel', 'Pessimistic', 'Greedy', 'Jealous', 
+            'Rude', 'Dishonest', 'Lazy', 'Impatient', 'Stubborn', 'Violent', 
+            'Moody', 'Careless', 'Spiteful', 'Cynical', 'Disrespectful', 'Cold', 
+            'Bossy', 'Ignorant', 'Harsh', 'Hypocritical', 'Possessive', 'Reckless',
+            'Aggressive', 'Apathetic', 'Argumentative', 'Boastful', 'Childish', 'Clumsy',
+            'Controlling', 'Defensive', 'Distant', 'Egotistical', 'Foolish', 'Gloomy',
+            'Gullible', 'Indifferent', 'Irresponsible', 'Judgmental', 'Mean', 'Narrow-minded',
+            'Paranoid', 'Unreliable'
+        ];
+
+        // --- STATE ---
+        let score = 0;
+        let isPlaying = false;
+        let spawnRate = 3000;
+        let minSpawnRate = 1000;
+        let gameContainer = document.getElementById('game-container');
+        
+        // Timer Variables
+        let timeLeft = 90; // Seconds
+        let timerInterval;
+
+        // --- AUDIO ---
+        const music = document.getElementById('bg-music');
+        const failSfx = document.getElementById('sfx-fail');
+        music.volume = 0.5; // Start volume
+
+        // --- GAME CONTROL ---
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            
+            // Reset state
+            timeLeft = 90;
+            score = 0;
+            spawnRate = 3000;
+            updateScore();
+            updateTimerDisplay();
+
+            // Start Music
+            music.volume = 0.5;
+            music.currentTime = 0;
+            music.play().catch(e => console.log("Audio play blocked until interaction"));
+            
+            isPlaying = true;
+            
+            // Start Loops
+            gameLoop();
+            startTimer();
+        }
+
+        function endGame() {
+            isPlaying = false;
+            clearInterval(timerInterval);
+            
+            // Fade out music
+            fadeOutAudio();
+
+            // Show End Screen
+            document.getElementById('end-screen').style.display = 'flex';
+            document.getElementById('final-score').innerText = score;
+        }
+
+        // --- TIMER LOGIC ---
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    updateTimerDisplay();
+                } else {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            // Pad with zero (e.g., "01:05")
+            const formattedTime = 
+                (minutes < 10 ? "0" + minutes : minutes) + ":" + 
+                (seconds < 10 ? "0" + seconds : seconds);
+            
+            document.getElementById('timer-display').innerText = formattedTime;
+        }
+
+        function fadeOutAudio() {
+            // Reduce volume by 0.05 every 200ms
+            let fadeInterval = setInterval(() => {
+                if (music.volume > 0.05) {
+                    music.volume -= 0.05;
+                } else {
+                    music.volume = 0;
+                    music.pause();
+                    clearInterval(fadeInterval);
+                }
+            }, 200);
+        }
+
+        // --- GAMEPLAY LOGIC ---
+        function gameLoop() {
+            if (!isPlaying) return;
+
+            spawnWord();
+
+            if (spawnRate > minSpawnRate) {
+                spawnRate -= 30; 
+            }
+
+            setTimeout(gameLoop, spawnRate);
+        }
+
+        function spawnWord() {
+            if (!isPlaying) return; 
+
+            const isPositive = Math.random() > 0.5;
+            const wordList = isPositive ? positiveWords : negativeWords;
+            const text = wordList[Math.floor(Math.random() * wordList.length)];
+
+            createWordElement(text, isPositive);
+        }
+
+        function createWordElement(text, isPositive) {
+            const el = document.createElement('div');
+            el.classList.add('word-card');
+            el.innerText = text;
+            
+            el.dataset.type = isPositive ? 'positive' : 'negative';
+
+            const randomX = Math.floor(Math.random() * 80) + 10;
+            el.style.left = randomX + '%';
+            el.style.top = '50%'; 
+
+            addDragFunctionality(el);
+            gameContainer.appendChild(el);
+        }
+
+        // --- DRAG AND DROP ---
+        function addDragFunctionality(el) {
+            let isDragging = false;
+
+            // Touch
+            el.addEventListener('touchstart', (e) => {
+                if (!isPlaying) return;
+                isDragging = true;
+                e.preventDefault();
+            });
+
+            el.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                const touch = e.touches[0];
+                moveElement(el, touch.clientX, touch.clientY);
+            });
+
+            el.addEventListener('touchend', (e) => {
+                isDragging = false;
+                checkDrop(el);
+            });
+
+            // Mouse
+            el.addEventListener('mousedown', (e) => {
+                if (!isPlaying) return;
+                isDragging = true;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                moveElement(el, e.clientX, e.clientY);
+            });
+
+            el.addEventListener('mouseup', (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                checkDrop(el);
+            });
+        }
+
+        function moveElement(el, x, y) {
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+        }
+
+        function checkDrop(el) {
+            const rect = el.getBoundingClientRect();
+            const y = rect.top + (rect.height / 2);
+            const screenHeight = window.innerHeight;
+            const type = el.dataset.type;
+
+            let correct = false;
+
+            if (y < screenHeight / 2 && type === 'positive') {
+                correct = true;
+            } else if (y > screenHeight / 2 && type === 'negative') {
+                correct = true;
+            }
+
+            if (correct) {
+                handleSuccess(el);
+            } else {
+                handleFailure(el);
+            }
+        }
+
+        function handleSuccess(el) {
+            el.classList.add('correct');
+            score++;
+            updateScore();
+            setTimeout(() => { if(el.parentNode) el.parentNode.removeChild(el); }, 500);
+        }
+
+        function handleFailure(el) {
+            el.classList.add('wrong');
+            
+            // --- NEW: Deduct Point (Floored at 0) ---
+            if (score > 0) {
+                score--;
+                updateScore();
+            }
+
+            failSfx.currentTime = 0; 
+            failSfx.play().catch(e => console.log("Sound error"));
+            setTimeout(() => {
+                el.classList.remove('wrong');
+                el.style.top = '50%';
+            }, 500);
+        }
+
+        function updateScore() {
+            document.getElementById('score').innerText = score;
+        }
+
+    </script>
+</body>
+</html>
